@@ -187,27 +187,93 @@ function fitStory(story: string): string {
   return `${head.slice(0, lastSpace > 0 ? lastSpace : MAX_STORY_CHARS - 1)}…`;
 }
 
-function parseStory(content: string): Story | null {
-  const unfenced = content.replace(/```(?:json)?/gi, "").trim();
+type Json = Record<string, unknown>;
+
+// Accepted field names, best first. Compared ignoring case, spaces, "_" and "-".
+const ALIASES = {
+  title: ["title", "storytitle", "headline", "heading"],
+  category: ["category", "tag", "type"],
+  summary: ["onelinesummary", "summary", "oneline", "shortsummary"],
+  // "memory" comes last: it mirrors our input key and may be barely polished.
+  story: ["polishedstory", "story", "polished", "storytext", "narrative", "content", "text", "memory"],
+};
+
+// Never mistake these for the story when guessing.
+const NOT_STORY = new Set(
+  ["speaker", "speakername", "conversationstarter", "prompt", "language"].concat(
+    ALIASES.title,
+    ALIASES.category,
+    ALIASES.summary,
+  ),
+);
+
+const normalizeKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const asText = (v: unknown): string =>
+  typeof v === "string"
+    ? v.trim()
+    : Array.isArray(v) && v.every((x) => typeof x === "string")
+      ? v.join(" ").trim()
+      : "";
+
+/** Flattens nested wrappers such as { "result": { ... } }. Outer keys win. */
+function collectFields(value: unknown, fields = new Map<string, string>(), depth = 0) {
+  if (!value || typeof value !== "object" || depth > 3) return fields;
+  const entries = Object.entries(value as Json);
+  for (const [key, v] of entries) {
+    const name = normalizeKey(key);
+    const text = asText(v);
+    if (text && !fields.has(name)) fields.set(name, text);
+  }
+  for (const [, v] of entries) collectFields(v, fields, depth + 1);
+  return fields;
+}
+
+function extractJson(content: string): unknown {
+  const unfenced = content.replace(/```[a-z]*/gi, "").trim();
   const start = unfenced.indexOf("{");
   const end = unfenced.lastIndexOf("}");
   if (start === -1 || end <= start) return null;
+  const body = unfenced.slice(start, end + 1);
 
-  try {
-    const obj = JSON.parse(unfenced.slice(start, end + 1)) as Record<string, unknown>;
-    const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-    const polishedStory = str(obj.polishedStory);
-    if (!polishedStory) return null;
-
-    return {
-      title: str(obj.title) || "A family memory",
-      category: CATEGORIES.find((c) => c === str(obj.category)) ?? "Memory",
-      oneLineSummary: str(obj.oneLineSummary),
-      polishedStory: fitStory(polishedStory),
-    };
-  } catch {
-    return null;
+  // Second try repairs raw line breaks inside strings and trailing commas.
+  const repaired = body.replace(/[\u0000-\u001f]+/g, " ").replace(/,\s*([}\]])/g, "$1");
+  for (const candidate of [body, repaired]) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // try the next candidate
+    }
   }
+  return null;
+}
+
+function parseStory(content: string): Story | null {
+  const fields = collectFields(extractJson(content));
+  const pick = (names: string[]) => names.map((n) => fields.get(n)).find(Boolean) ?? "";
+
+  let story = pick(ALIASES.story);
+  if (!story) {
+    // Unknown field name: take the longest sentence-sized value.
+    story =
+      [...fields]
+        .filter(([name, text]) => !NOT_STORY.has(name) && text.length >= 40)
+        .map(([, text]) => text)
+        .sort((x, y) => y.length - x.length)[0] ?? "";
+  }
+  if (!story) return null;
+
+  if (!fields.has("polishedstory")) {
+    console.warn("[sarvam:Sarvam 105B] used a fallback story field; keys:", [...fields.keys()]);
+  }
+
+  const category = normalizeKey(pick(ALIASES.category));
+  return {
+    title: pick(ALIASES.title) || "A family memory",
+    category: CATEGORIES.find((c) => normalizeKey(c) === category) ?? "Memory",
+    oneLineSummary: pick(ALIASES.summary),
+    polishedStory: fitStory(story),
+  };
 }
 
 async function craftStory(
