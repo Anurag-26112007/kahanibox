@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Kalam, Mukta, Rozha_One } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 
 // All three cover Latin and Devanagari. Other Indian scripts use the device's fonts.
 const mukta = Mukta({
@@ -31,7 +32,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${mukta.variable} ${rozha.variable} ${kalam.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
