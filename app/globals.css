@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-parchment: #f2e6cd;
+  --color-paper: #fffaed;
+  --color-ink: #36241a;
+  --color-muted: #6f5a48;
+  --color-line: #dcc59a;
+  --color-terracotta: #a6432a;
+  --color-amber: #e3a536;
+  --color-leaf: #456440;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
+  --font-display: var(--font-rozha), Georgia, serif;
+  --font-hand: var(--font-kalam), var(--font-mukta), cursive;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  color: var(--color-ink);
+  background-color: var(--color-parchment);
+  /* soft foxing, like an old album page */
+  background-image:
+    radial-gradient(60rem 40rem at 8% -5%, rgb(255 250 237 / 0.9), transparent 70%),
+    radial-gradient(40rem 30rem at 100% 30%, rgb(227 165 54 / 0.14), transparent 70%),
+    radial-gradient(50rem 40rem at 20% 100%, rgb(166 67 42 / 0.08), transparent 70%);
+  background-attachment: fixed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-terracotta);
+  outline-offset: 2px;
+}
+
+/* Postage stamp: paper-coloured dots bite the edge to look perforated. */
+.stamp {
+  background: var(--color-amber);
+  border: 4px dotted var(--color-paper);
+  background-clip: border-box;
+}
+
+.stamp > span {
+  display: block;
+  margin: 1px;
+  border: 1px solid rgb(54 36 26 / 0.45);
 }
