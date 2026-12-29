@@ -92,7 +92,7 @@ KahaniBox chains four Sarvam AI models end-to-end inside a unified Next.js API p
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/Anurag-26112007/kahanibox.git](https://github.com/Anurag-26112007/kahanibox.git)
+git clone https://github.com/Anurag-26112007/kahanibox.git
 cd kahanibox
 
 # 2. Install dependencies
